@@ -1,0 +1,77 @@
+# RAG From Scratch
+
+A learning project: build a generic Retrieval-Augmented Generation (RAG) system
+incrementally, phase by phase, understanding every piece before adding the next.
+This mirrors the architecture of a production RAG system (FastAPI + Celery + Milvus +
+hybrid search + reranking) but starts minimal and grows. Each phase lives in its own
+`PHASE-N/` folder; shared infra (`.venv`, `.env`, `requirements.txt`) lives at the
+project root and is reused across phases.
+
+## Setup (once, shared across all phases)
+
+```bash
+cd /Users/jayasurya/Documents/PYTHON_LEARN/RAG
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env   # then fill in OPENAI_API_KEY
+```
+
+## Phase 1: Minimal RAG loop — `PHASE-1/`
+
+One script, no framework: load `data/*.txt` → chunk → embed (OpenAI) → store (ChromaDB)
+→ embed question → retrieve nearest chunks → stuff into prompt → generate answer.
+
+```bash
+cd PHASE-1
+source ../.venv/bin/activate
+python 01_minimal_rag.py "What is an escalation?"
+```
+
+`PHASE-1/reference/01_minimal_rag_SOLUTION.py` is a reference implementation — avoid
+looking at it unless you're stuck and ask for it directly.
+
+## Phase 2: Modularized package + CLI — `PHASE-2/`
+
+Same logic as Phase 1, split into a proper package with swappable
+embedding/vector-store providers behind abstract interfaces (dependency injection),
+mirroring the reference repo's `services/` separation and factory pattern.
+
+```bash
+cd PHASE-2
+source ../.venv/bin/activate
+python cli.py ingest ./data      # point at a data dir, e.g. ../PHASE-1/data
+python cli.py ask "What is an escalation?"
+```
+
+Structure:
+```
+PHASE-2/
+  cli.py                     # argparse entrypoint: ingest / ask
+  rag/
+    config.py                # shared constants/env (given, not an exercise)
+    ingestion/
+      loader.py              # load_documents()
+      chunking.py            # chunk_text()
+    embeddings/
+      base.py                # EmbeddingProvider interface
+      openai_provider.py     # OpenAIEmbeddingProvider
+    vectorstore/
+      base.py                # VectorStore interface
+      chroma_store.py        # ChromaVectorStore
+    generation/
+      llm.py                 # generate_answer()
+    pipeline.py               # IngestionPipeline / RetrievalPipeline (orchestration)
+```
+
+## Roadmap
+
+1. **Core RAG loop** — `PHASE-1/`
+2. **Modularize** — `PHASE-2/`: package structure, pluggable providers via interfaces, CLI
+3. **FastAPI service** — `POST /ingest`, `POST /query` endpoints
+4. **Chunking strategies** — recursive, semantic, compare against fixed-size
+5. **Hybrid search** — BM25 + vector, merged with Reciprocal Rank Fusion
+6. **Reranking** — local cross-encoder re-scores candidates before generation
+7. **Milvus** — swap ChromaDB for Milvus (matches production), same store interface
+8. **Async ingestion** — Celery + Redis, task-based ingestion with status polling
+9. **Stretch** — Postgres metadata, chat history, retrieval eval harness
