@@ -1,0 +1,45 @@
+The Kapture Knowledge Base: A Short Guide to Customer Support Escalations
+
+Chapter 1: What Is an Escalation
+An escalation happens when a customer support ticket cannot be resolved by the first
+agent who picks it up, and needs to be handed off to someone with more authority, more
+context, or more technical skill. Escalations are not failures. They are a normal part
+of a healthy support system, as long as they are rare enough to be meaningful and fast
+enough to not frustrate the customer further. A good support team tracks escalation rate
+as a core metric: if more than ten percent of tickets escalate, that usually signals a
+training gap or a missing piece of documentation, not a staffing problem.
+
+Chapter 2: The Three Tiers of Support
+Most support organizations use a tiered model. Tier 1 agents handle common, well
+documented issues: password resets, billing questions, basic how-to requests. Tier 2
+agents handle issues that require deeper product knowledge, such as diagnosing why an
+integration is failing or walking a customer through a multi-step configuration change.
+Tier 3, sometimes staffed by engineers, handles bugs, outages, and anything that requires
+reading logs or touching code. A ticket should move up exactly one tier at a time. Skipping
+a tier, for example sending a billing question straight to an engineer, wastes the time of
+the most expensive person on the team.
+
+Chapter 3: Service Level Agreements
+A service level agreement, or SLA, defines how quickly a ticket must receive a first
+response and how quickly it must be resolved. SLAs are usually tiered by the severity of
+the issue. A critical outage affecting all customers might have a fifteen minute first
+response SLA and a four hour resolution SLA. A minor cosmetic bug might have a one business
+day first response SLA and a two week resolution SLA. When a ticket is escalated, the clock
+on the original SLA does not reset. The team that receives the escalation inherits whatever
+time is left on the SLA, which is why fast handoffs matter so much.
+
+Chapter 4: Writing a Good Escalation Note
+When an agent escalates a ticket, they should always include four things: what the customer
+is trying to do, what has already been tried, what error or unexpected behavior occurred,
+and any relevant ticket history such as prior escalations on the same account. A note that
+simply says "customer says it's broken, please help" forces the next agent to redo all the
+discovery work from scratch, which doubles the total time spent on the ticket. The best
+escalation notes read like a short incident report: concise, chronological, and specific.
+
+Chapter 5: Measuring Support Quality
+Three metrics matter more than any others. First, first response time, how long a customer
+waits before hearing from a human. Second, resolution time, how long until the issue is
+actually fixed. Third, customer satisfaction score, usually collected through a short survey
+after the ticket closes. Teams that only measure resolution time tend to rush, closing
+tickets prematurely to hit the number, which quietly destroys satisfaction scores over time.
+The healthiest teams review all three metrics together, every week, as a single dashboard.

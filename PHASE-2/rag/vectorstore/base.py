@@ -1,0 +1,39 @@
+"""
+Same reasoning as rag/embeddings/base.py: this is the interface that lets
+Phase 7 swap ChromaDB for Milvus later without changing a single line of
+pipeline code, mirroring how the reference repo's app/db/milvus_client.py is
+the only place that knows about Milvus specifically.
+
+TODO:
+- define an abstract base class `VectorStore` (abc.ABC + @abstractmethod)
+- think about what the minimum set of operations the pipeline actually needs
+  is. From Phase 1's build_collection() and retrieve(), you need at least:
+    - something that stores chunks + their already-computed embeddings +
+      metadata (pure storage — it should NOT call an embedding provider
+      itself; that stays the pipeline's job, see rag/pipeline.py)
+    - something that, given a query embedding and a top_k, returns the
+      nearest matches
+    - something that reports how many items are currently stored (the
+      pipeline needs this to decide whether to skip re-embedding — Phase 1
+      mixed that decision into build_collection(); Phase 2 is explicitly
+      about pulling storage and orchestration apart)
+  Decide the exact method names/signatures yourself — there's no single
+  right answer, but keep it minimal: don't add methods nothing calls yet.
+
+Write the class below this docstring — nothing is pre-stubbed here, same
+reason as the embeddings base class.
+"""
+
+
+from abc import ABC, abstractmethod
+from gc import collect
+
+import chromadb
+
+
+class VectorStore(ABC):
+  
+  @abstractmethod
+  def build_collection(chunks: list[dict]) -> chromadb.Collection:
+    """Complete the Code"""
+      
