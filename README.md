@@ -64,11 +64,37 @@ PHASE-2/
     pipeline.py               # IngestionPipeline / RetrievalPipeline (orchestration)
 ```
 
+## Phase 3: FastAPI service — `PHASE-3/`
+
+Same `rag/` package carried forward unchanged (already working), with a web layer on
+top: `POST /ingest` and `POST /query` endpoints, Pydantic request/response schemas,
+and singleton providers via FastAPI's dependency injection instead of cli.py's
+rebuild-every-invocation model.
+
+```bash
+cd PHASE-3
+source ../.venv/bin/activate
+uvicorn main:app --reload
+# then, in another terminal:
+curl -X POST localhost:8000/ingest -H "Content-Type: application/json" -d '{"data_dir": "./data"}'
+curl -X POST localhost:8000/query  -H "Content-Type: application/json" -d '{"question": "What is an escalation?"}'
+# or open http://localhost:8000/docs
+```
+
+Structure:
+```
+PHASE-3/
+  main.py                  # FastAPI app: POST /ingest, POST /query
+  schemas.py                # IngestRequest/Response, QueryRequest/Response, SourceChunk
+  dependencies.py            # cached singleton EmbeddingProvider/VectorStore/pipelines
+  rag/                        # carried forward from PHASE-2, unchanged
+```
+
 ## Roadmap
 
 1. **Core RAG loop** — `PHASE-1/`
 2. **Modularize** — `PHASE-2/`: package structure, pluggable providers via interfaces, CLI
-3. **FastAPI service** — `POST /ingest`, `POST /query` endpoints
+3. **FastAPI service** — `PHASE-3/`: `POST /ingest`, `POST /query` endpoints
 4. **Chunking strategies** — recursive, semantic, compare against fixed-size
 5. **Hybrid search** — BM25 + vector, merged with Reciprocal Rank Fusion
 6. **Reranking** — local cross-encoder re-scores candidates before generation
