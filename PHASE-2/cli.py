@@ -18,7 +18,7 @@ from rag.embeddings.openai_provider import OpenAIEmbeddingProvider
 from rag.vectorstore.chroma_store import ChromaVectorStore
 from rag.pipeline import RetrievalPipeline, IngestionPipeline
 
-retrieval_pipeline = RetrievalPipeline()
+# retrieval_pipeline = RetrievalPipeline()
 
 embedding_provider = OpenAIEmbeddingProvider()
 vector_store = ChromaVectorStore()
@@ -43,7 +43,7 @@ def cmd_ask(args):
     - call pipeline.ask(args.question, TOP_K)
     - print retrieval info, then the answer — same shape as Phase 1's output
     """
-    retrieval_pipeline = RetrievalPipeline()
+    retrieval_pipeline = RetrievalPipeline(embedding_provider=embedding_provider,vector_store=vector_store)
     response = retrieval_pipeline.ask(args.question, TOP_K)
     print(f"Response: {response}")
     # raise NotImplementedError

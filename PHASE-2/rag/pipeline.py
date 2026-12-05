@@ -64,7 +64,7 @@ class IngestionPipeline:
                   ids=[chunk["id"] for chunk in allchunks],
                   embeddings=embeddings,
                   documents=[chunk["text"] for chunk in allchunks],
-                  metadatas=[{"source":chunk["source"],"chunk_inde":chunk["chunk_index"]} for chunk in allchunks]
+                  metadatas=[{"source":chunk["source"],"chunk_index":chunk["chunk_index"]} for chunk in allchunks]
                )
                print("Data ingested in vector db")
        except Exception as e:
@@ -93,7 +93,7 @@ class RetrievalPipeline:
         """
         query_embeddings = self.embedding_provider.embed([question])
         query_response = self.vector_store.query(query_embeddings,top_k)
-        llm_response = generate_answer(question=question,retrieved_chunks=query_response["documents"] or [])
+        llm_response = generate_answer(question=question,retrieved_chunks=query_response["documents"][0] or [])
         return {
            **query_response,
            "llm_response":llm_response
