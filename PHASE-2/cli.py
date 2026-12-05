@@ -14,7 +14,14 @@ classes exist (OpenAIEmbeddingProvider, ChromaVectorStore). Everything else
 import argparse
 
 from rag.config import TOP_K
+from rag.embeddings.openai_provider import OpenAIEmbeddingProvider
+from rag.vectorstore.chroma_store import ChromaVectorStore
+from rag.pipeline import RetrievalPipeline, IngestionPipeline
 
+retrieval_pipeline = RetrievalPipeline()
+
+embedding_provider = OpenAIEmbeddingProvider()
+vector_store = ChromaVectorStore()
 
 def cmd_ingest(args):
     """
@@ -23,7 +30,9 @@ def cmd_ingest(args):
     - construct an IngestionPipeline(embedding_provider, vector_store)
     - call pipeline.ingest(args.data_dir)
     """
-    raise NotImplementedError
+    ingestion_pipeline = IngestionPipeline(embedding_provider=embedding_provider,vector_store=vector_store)
+    ingestion_pipeline.ingest(args.data_dir)
+    # raise NotImplementedError
 
 
 def cmd_ask(args):
@@ -34,7 +43,10 @@ def cmd_ask(args):
     - call pipeline.ask(args.question, TOP_K)
     - print retrieval info, then the answer — same shape as Phase 1's output
     """
-    raise NotImplementedError
+    retrieval_pipeline = RetrievalPipeline()
+    response = retrieval_pipeline.ask(args.question, TOP_K)
+    print(f"Response: {response}")
+    # raise NotImplementedError
 
 
 def main():

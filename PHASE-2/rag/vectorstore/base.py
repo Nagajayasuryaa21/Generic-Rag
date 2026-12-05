@@ -33,7 +33,28 @@ import chromadb
 
 class VectorStore(ABC):
   
+  # @abstractmethod
+  # def build_collection(chunks: list[dict]) -> chromadb.Collection:
+  #   """Complete the Code"""
+  
   @abstractmethod
-  def build_collection(chunks: list[dict]) -> chromadb.Collection:
-    """Complete the Code"""
-      
+  def add(
+      self,
+      ids: list[str],
+      embeddings: list[list[float]],
+      documents: list[str],
+      metadatas: list[dict],
+  ) -> None:
+      """Store chunks alongside their already-computed embeddings."""
+
+  @abstractmethod
+  def query(self, query_embedding: list[float], top_k: int) -> dict:
+      """Return the top_k nearest neighbors for a single query embedding."""
+
+  @abstractmethod
+  def count(self) -> int:
+      """How many items are currently stored."""
+
+  @abstractmethod
+  def reset(self) -> None:
+      """Clear everything out, for when stored data is stale/mismatched."""

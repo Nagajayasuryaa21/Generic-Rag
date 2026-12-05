@@ -16,7 +16,9 @@ class ChromaVectorStore(VectorStore):
         get_or_create_collection(name=CHROMA_COLLECTION_NAME), store both (or
         just the collection) on self.
         """
-        raise NotImplementedError
+        self.chroma_client = chromadb.PersistentClient(path=CHROMA_PATH)
+        self.collection = self.chroma_client.get_or_create_collection(name=CHROMA_COLLECTION_NAME)
+        # raise NotImplementedError
 
     # TODO: implement whatever methods you declared on VectorStore in base.py
     # — something like add(ids, embeddings, documents, metadatas), query(...),
@@ -29,31 +31,38 @@ class ChromaVectorStore(VectorStore):
     # (collection.add(...), collection.query(...)) — the "chunk[id]" quoting
     # bug you fixed there doesn't need rediscovering, just don't reintroduce it.
     
-    def build_collection(chunks):
-        try:
-              chroma_client = chromadb.PersistentClient(path=CHROMA_PATH)
-              collection = chroma_client.get_or_create_collection(name=CHROMA_COLLECTION_NAME)
-              
-              if collection.count() == len(chunks):
-                print(f"Chunk Already Present skipping the embedding")
-                return collection
-              
-              if collection.count() > 0:
-                chroma_client.delete_collection(name=CHROMA_COLLECTION_NAME)
-                collection = chroma_client.get_or_create_collection(name=CHROMA_COLLECTION_NAME)
-              
-              embeddings = EmbeddingProvider.embed([chunk["text"] for chunk in chunks])
-              
-              collection.add(
-                  ids=[chunk["id"] for chunk in chunks],
-                  embeddings=embeddings,
-                  documents=[chunk["text"] for chunk in chunks],
-                  metadatas=[{"source":chunk["source"],"chunk_inde":chunk["chunk_index"]} for chunk in chunks]
-              )
-              
-              return collection
-              
-                
-        except Exception as e:
-            print(f"Error in Build_collection")
-            return None
+    def add(
+            self,
+            ids: list[str],
+            embeddings: list[list[float]],
+            documents: list[str],
+            metadatas: list[dict],
+        ) -> None:
+            
+            try:
+                print("Storing Data In Chroma DB")
+                self.collection.add(
+                    ids=ids,
+                    embeddings=embeddings,
+                    documents=documents,
+                    metadatas=metadatas
+                )
+            except Exception as e:
+                print(f"Error in saving to chroma DB Error: {e} ")
+    
+    
+    def query(self, query_embedding: list[float], top_k: int) -> dict:
+            """Return the top_k nearest neighbors for a single query embedding."""
+            
+            result = self.collection.query(query_embeddings=query_embedding,n_results=top_k)
+            return result
+    
+    def count(self) -> int:
+          """How many items are currently stored."""
+          
+          return self.collection.count()
+      
+    def reset(self) -> None:
+          """Clear everything out, for when stored data is stale/mismatched."""
+          self.chroma_client.delete_collection(name=CHROMA_COLLECTION_NAME)
+          self.collection = self.chroma_client.get_or_create_collection(name=CHROMA_COLLECTION_NAME)

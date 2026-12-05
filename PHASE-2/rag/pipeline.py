@@ -17,7 +17,7 @@ from rag.vectorstore.base import VectorStore
 from rag.ingestion.loader import load_documents
 from rag.ingestion.chunking import chunk_text
 from rag.config import CHUNK_SIZE, CHUNK_OVERLAP
-
+from rag.generation.llm import generate_answer
 class IngestionPipeline:
     def __init__(self, embedding_provider: EmbeddingProvider, vector_store: VectorStore):
         """TODO: store both arguments on self."""
@@ -52,18 +52,32 @@ class IngestionPipeline:
                    "source":filename
                 }
              )
-       collection = self.vector_store.build_collection(allchunks)
-       
-       
-         
-        
-      #   raise NotImplementedError
+       try:
+            if self.vector_store.count() == len(allchunks):
+               print(f"Chunk Already Present skipping the embedding")   
+            else:
+               if self.vector_store.count() > 0:
+                  self.vector_store.reset()
+               embeddings = self.embedding_provider.embed([chunk["text"] for chunk in allchunks])
+               
+               self.vector_store.add(
+                  ids=[chunk["id"] for chunk in allchunks],
+                  embeddings=embeddings,
+                  documents=[chunk["text"] for chunk in allchunks],
+                  metadatas=[{"source":chunk["source"],"chunk_inde":chunk["chunk_index"]} for chunk in allchunks]
+               )
+               print("Data ingested in vector db")
+       except Exception as e:
+            print("Something went wrong in ingest flow")         
 
 
 class RetrievalPipeline:
     def __init__(self, embedding_provider: EmbeddingProvider, vector_store: VectorStore):
         """TODO: same as IngestionPipeline.__init__."""
-        raise NotImplementedError
+        self.embedding_provider = embedding_provider
+        self.vector_store = vector_store
+      #   raise NotImplementedError
+      
 
     def ask(self, question: str, top_k: int) -> dict:
         """
@@ -77,4 +91,12 @@ class RetrievalPipeline:
            print retrieval info before the answer, same as Phase 1 did.
            (Design choice: what exactly goes in this dict is up to you.)
         """
-        raise NotImplementedError
+        query_embeddings = self.embedding_provider.embed([question])
+        query_response = self.vector_store.query(query_embeddings,top_k)
+        llm_response = generate_answer(question=question,retrieved_chunks=query_response["documents"] or [])
+        return {
+           **query_response,
+           "llm_response":llm_response
+        }
+        
+        
