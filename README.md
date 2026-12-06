@@ -90,12 +90,29 @@ PHASE-3/
   rag/                        # carried forward from PHASE-2, unchanged
 ```
 
+## Phase 4: Chunking strategies — `PHASE-4/`
+
+`PHASE-3/`'s package and API carried forward unchanged, except
+`rag/ingestion/chunking.py`, which grows from one fixed-size strategy into three:
+`fixed_size_chunk` (unchanged), `recursive_chunk` (LangChain's
+`RecursiveCharacterTextSplitter` — paragraph/sentence/word boundaries before falling
+back to raw slicing), and `semantic_chunk` (sentence-embed, break where consecutive
+sentences' cosine distance spikes — boundaries decided by meaning, not character
+count). A `chunk_text(..., strategy=...)` dispatcher picks between them; existing
+callers that don't pass `strategy` default to `"fixed"`, unchanged from Phase 1-3.
+
+```bash
+cd PHASE-4
+source ../.venv/bin/activate
+python compare_chunking.py    # prints chunk counts/sizes/boundaries side by side
+```
+
 ## Roadmap
 
 1. **Core RAG loop** — `PHASE-1/`
 2. **Modularize** — `PHASE-2/`: package structure, pluggable providers via interfaces, CLI
 3. **FastAPI service** — `PHASE-3/`: `POST /ingest`, `POST /query` endpoints
-4. **Chunking strategies** — recursive, semantic, compare against fixed-size
+4. **Chunking strategies** — `PHASE-4/`: recursive, semantic, compare against fixed-size
 5. **Hybrid search** — BM25 + vector, merged with Reciprocal Rank Fusion
 6. **Reranking** — local cross-encoder re-scores candidates before generation
 7. **Milvus** — swap ChromaDB for Milvus (matches production), same store interface
