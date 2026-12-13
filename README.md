@@ -107,13 +107,33 @@ source ../.venv/bin/activate
 python compare_chunking.py    # prints chunk counts/sizes/boundaries side by side
 ```
 
+## Phase 5: Hybrid search — `PHASE-5/`
+
+`PHASE-4/` carried forward, plus a new `rag/retrieval/` subpackage:
+`bm25_index.py` (sparse keyword search via `rank_bm25`'s Okapi BM25 — exact-token
+matching that vector search alone can miss) and `fusion.py` (hand-rolled Reciprocal
+Rank Fusion, merging dense + sparse ranked lists by position rather than raw score,
+since a vector distance and a BM25 score aren't on comparable scales). `VectorStore`
+gained a `get_all()` method so the BM25 index can be built from the current corpus.
+`RetrievalPipeline.ask()` gained a `mode` parameter — `"vector"` (unchanged),
+`"keyword"` (BM25 alone), `"hybrid"` (both, merged via RRF) — exposed through the API
+as `QueryRequest.mode`.
+
+```bash
+cd PHASE-5
+source ../.venv/bin/activate
+uvicorn main:app --reload
+curl -X POST localhost:8000/query -H "Content-Type: application/json" \
+     -d '{"question": "What is an escalation?", "mode": "hybrid"}'
+```
+
 ## Roadmap
 
 1. **Core RAG loop** — `PHASE-1/`
 2. **Modularize** — `PHASE-2/`: package structure, pluggable providers via interfaces, CLI
 3. **FastAPI service** — `PHASE-3/`: `POST /ingest`, `POST /query` endpoints
 4. **Chunking strategies** — `PHASE-4/`: recursive, semantic, compare against fixed-size
-5. **Hybrid search** — BM25 + vector, merged with Reciprocal Rank Fusion
+5. **Hybrid search** — `PHASE-5/`: BM25 + vector, merged with Reciprocal Rank Fusion
 6. **Reranking** — local cross-encoder re-scores candidates before generation
 7. **Milvus** — swap ChromaDB for Milvus (matches production), same store interface
 8. **Async ingestion** — Celery + Redis, task-based ingestion with status polling
