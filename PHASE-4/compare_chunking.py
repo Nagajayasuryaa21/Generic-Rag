@@ -26,3 +26,38 @@ most readable chunks on this document? Does semantic chunking produce a
 noticeably different chunk count than the other two? Does that make sense
 given what the document is actually about (five distinct chapters)?
 """
+
+
+from mimetypes import init
+
+from rag.ingestion.loader import load_documents
+from dependencies import get_embedding_provider
+from rag.ingestion.chunking import chunk_text
+from rag.config import CHUNK_SIZE, CHUNK_OVERLAP
+
+def main():
+  # embedding_provider = get_embedding_provider()
+  # lst_document = load_documents("./data")
+  # for strategy in ["fixed", "recursive", "semantic"]:
+  embedding_provider = get_embedding_provider()
+  filename, text = load_documents("./data")[0]      # first (filename, text) pair
+  print(f"Document: {filename} ({len(text)} chars)\n")
+
+  for strategy in ["fixed", "recursive", "semantic"]:
+    chunks = chunk_text(text, CHUNK_SIZE, CHUNK_OVERLAP,
+                        strategy=strategy,
+                        embedding_provider=embedding_provider)
+    lengths = [len(c) for c in chunks]
+
+    print(f"=== {strategy} ===")
+    print(f"chunks: {len(chunks)}  min: {min(lengths)}  "
+          f"max: {max(lengths)}  avg: {sum(lengths) / len(lengths):.0f}")
+
+    for c in chunks[:3]:
+      print(f"  START: {c[:60]!r}")
+      print(f"  END:   {c[-60:]!r}")
+      print()
+    
+
+if __name__ == "__main__":
+  main()

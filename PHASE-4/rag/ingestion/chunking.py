@@ -7,6 +7,11 @@ that picks one by name — mirroring how the reference repo's
 chunk_processor.py routes between recursive/fixed/semantic/token/llm based on
 a `chunking_strategy` field on the ingest request.
 """
+import re
+import numpy as np
+from numpy import dot
+from numpy.linalg import norm
+from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 
 def fixed_size_chunk(text: str, chunk_size: int, overlap: int) -> list[str]:
@@ -51,8 +56,14 @@ def recursive_chunk(text: str, chunk_size: int, overlap: int) -> list[str]:
       separators yourself unless you want to experiment)
     - return splitter.split_text(text)
     """
-    raise NotImplementedError
+    text_splitter = RecursiveCharacterTextSplitter(chunk_size=chunk_size,chunk_overlap=overlap)
+    return text_splitter.split_text(text)
+    
+    # raise NotImplementedError
 
+def cosine_similarity(a,b):
+    return dot(a, b) / (norm(a) * norm(b))
+    
 
 def semantic_chunk(text: str, embedding_provider, breakpoint_percentile: int = 95, max_chunk_size: int = 1500) -> list[str]:
     """
@@ -96,7 +107,44 @@ def semantic_chunk(text: str, embedding_provider, breakpoint_percentile: int = 9
 
     Returns list[str], same shape as the other two strategies.
     """
-    raise NotImplementedError
+    
+    # lst = re.split(r'(?<=[.!?])\s+', text)
+    lst = [s for s in re.split(r'(?<=[.!?])\s+', text.strip()) if s.strip()]
+    if len(lst) in[0,1]:
+        return lst
+    lst_embedd = embedding_provider.embed(lst)
+    distances = []
+    for i in range(len(lst)-1):
+        # if embeded_pointer:
+        distances.append(1 - cosine_similarity(lst_embedd[i],lst_embedd[i+1]))
+    
+    threshold = np.percentile(distances,breakpoint_percentile)
+    
+    chunks = []
+    value = lst[0] + " "
+    
+    for i in range(0,len(distances)):
+        if distances[i] > threshold:
+            chunks.append(value)
+            value = lst[i+1] + " "
+        else:
+            value += lst[i+1] + " "
+    chunks.append(value)
+    
+    final_lst = []
+    for i in range(0,len(chunks)):
+        if len(chunks[i]) > max_chunk_size:
+            n_lst = fixed_size_chunk(chunks[i],chunk_size=max_chunk_size,overlap=50)
+            final_lst.extend(n_lst)
+        else:
+            final_lst.append(chunks[i])
+    
+    
+    return final_lst
+            
+            
+        
+    # raise NotImplementedError
 
 
 def chunk_text(
@@ -122,4 +170,13 @@ def chunk_text(
         semantic_chunk(text, embedding_provider)
     - else: raise a clear error naming the unknown strategy
     """
-    raise NotImplementedError
+    # if strategy == "fixed":
+    #     return fixed_size_chunk(text, chunk_size, overlap)
+    if strategy == "recursive":
+        return recursive_chunk(text, chunk_size, overlap)
+    elif strategy == "semantic":
+        return semantic_chunk(text=text,embedding_provider=embedding_provider, max_chunk_size=chunk_size)
+    else:
+        return fixed_size_chunk(text, chunk_size, overlap)
+    
+    # raise NotImplementedError
