@@ -42,6 +42,7 @@ from rag.embeddings.openai_provider import OpenAIEmbeddingProvider
 from rag.vectorstore.base import VectorStore
 from rag.vectorstore.chroma_store import ChromaVectorStore
 from rag.pipeline import IngestionPipeline, RetrievalPipeline
+from rag.retrieval.bm25_index import BM25Index
 
 @lru_cache
 def get_embedding_provider() -> EmbeddingProvider:
@@ -57,12 +58,18 @@ def get_ingestion_pipeline(
   ) -> IngestionPipeline:
     return IngestionPipeline(embedding_provider=embedding_provider,vector_store=vector_store)
 
+def get_bm25_index(vector_store: VectorStore = Depends(get_vector_store)) -> BM25Index:
+    vector_store_response = vector_store.get_all()
+    return BM25Index(ids=vector_store_response["ids"],documents=vector_store_response["documents"], metadatas=vector_store_response["metadatas"])
+
+
+
 def get_retrieval_pipeline(
       embedding_provider: EmbeddingProvider = Depends(get_embedding_provider),
       vector_store: VectorStore = Depends(get_vector_store),
-      bm25_index = Depends(lambda: None),  # TODO: replace with Depends(get_bm25_index)
+      bm25_index = Depends(get_bm25_index),  # TODO: replace with Depends(get_bm25_index)
   ) -> RetrievalPipeline:
-    return RetrievalPipeline(embedding_provider=embedding_provider,vector_store=vector_store)
+    return RetrievalPipeline(embedding_provider=embedding_provider,vector_store=vector_store, bm25_index=bm25_index)
 
 
 # --- Phase 5 addition ---
