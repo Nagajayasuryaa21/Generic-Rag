@@ -127,6 +127,26 @@ curl -X POST localhost:8000/query -H "Content-Type: application/json" \
      -d '{"question": "What is an escalation?", "mode": "hybrid"}'
 ```
 
+## Phase 6: Reranking — `PHASE-6/`
+
+`PHASE-5/` carried forward, plus `rag/retrieval/reranker.py`: a local
+`sentence-transformers` CrossEncoder (`cross-encoder/ms-marco-MiniLM-L-6-v2`, runs
+entirely offline after first download — no OpenAI key needed for this part). Unlike
+the bi-encoder embeddings used everywhere else (query and document encoded
+separately, compared by cosine similarity — fast, precomputable), a cross-encoder
+scores a (query, document) pair together in one forward pass — slower, but far more
+accurate — so it's only applied to a small candidate pool pulled by `hybrid` mode,
+never the whole corpus. Exposed through the API as `QueryRequest.rerank` (only
+takes effect in `"hybrid"` mode).
+
+```bash
+cd PHASE-6
+source ../.venv/bin/activate
+uvicorn main:app --reload
+curl -X POST localhost:8000/query -H "Content-Type: application/json" \
+     -d '{"question": "What is an escalation?", "mode": "hybrid", "rerank": true}'
+```
+
 ## Roadmap
 
 1. **Core RAG loop** — `PHASE-1/`
@@ -134,7 +154,7 @@ curl -X POST localhost:8000/query -H "Content-Type: application/json" \
 3. **FastAPI service** — `PHASE-3/`: `POST /ingest`, `POST /query` endpoints
 4. **Chunking strategies** — `PHASE-4/`: recursive, semantic, compare against fixed-size
 5. **Hybrid search** — `PHASE-5/`: BM25 + vector, merged with Reciprocal Rank Fusion
-6. **Reranking** — local cross-encoder re-scores candidates before generation
+6. **Reranking** — `PHASE-6/`: local cross-encoder re-scores candidates before generation
 7. **Milvus** — swap ChromaDB for Milvus (matches production), same store interface
 8. **Async ingestion** — Celery + Redis, task-based ingestion with status polling
 9. **Stretch** — Postgres metadata, chat history, retrieval eval harness
