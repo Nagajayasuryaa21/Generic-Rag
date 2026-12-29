@@ -30,6 +30,74 @@ from rag.vectorstore.base import VectorStore
 
 
 class MilvusVectorStore(VectorStore):
+  
+  def __init__(self):
+    connections.connect(host=MILVUS_HOST, port=MILVUS_PORT)
+    self._setup_collection()
+  
+  def _setup_collection(self):
+    fields = [
+        FieldSchema(name="id", dtype=DataType.VARCHAR, max_length=256, is_primary=True),
+        FieldSchema(name="text", dtype=DataType.VARCHAR, max_length=65535),
+        FieldSchema(name="source", dtype=DataType.VARCHAR, max_length=512),
+        FieldSchema(name="chunk_index", dtype=DataType.INT64),
+        FieldSchema(name="embedding", dtype=DataType.FLOAT_VECTOR, dim=EMBEDDING_DIM),
+    ]
+    if not utility.has_collection(MILVUS_COLLECTION_NAME):
+      Collection(name=MILVUS_COLLECTION_NAME, schema=CollectionSchema(fields=fields))
+    self.collection = Collection(MILVUS_COLLECTION_NAME)
+    self.collection.create_index(
+        field_name="embedding",
+        index_params={"index_type": MILVUS_INDEX_TYPE,
+                      "metric_type": MILVUS_METRIC_TYPE,
+                      "params": {"M": 8, "efConstruction": 64}},
+    )
+    self.collection.load()
+    
+  def add(self, ids, embeddings, documents, metadatas):
+    self.collection.insert([
+        ids,
+        documents,
+        [m["source"] for m in metadatas],
+        [m["chunk_index"] for m in metadatas],
+        embeddings,
+    ])
+    self.collection.flush()
+  
+  def count(self) -> int:
+    return self.collection.num_entities
+  
+  def reset(self):
+    utility.drop_collection(MILVUS_COLLECTION_NAME)
+    self._setup_collection()
+  
+  
+  def query(self, query_embedding, top_k):
+    search_params = {"metric_type": MILVUS_METRIC_TYPE, "params": {"ef": 64}}
+    results = self.collection.search(
+              data=[query_embedding], anns_field="embedding", param=search_params,
+              limit=top_k, output_fields=["text", "source", "chunk_index"],
+          )
+    hits = results[0]
+    return {
+      "ids":       [[hit.id for hit in hits]],
+      "documents": [[hit.entity.get("text") for hit in hits]],
+      "metadatas": [[{"source": hit.entity.get("source"),
+                      "chunk_index": hit.entity.get("chunk_index")} for hit in hits]],
+      "distances": [[hit.distance for hit in hits]],
+    }
+      
+  def get_all(self):
+    rows = self.collection.query(
+        expr='id != ""', output_fields=["id", "text", "source", "chunk_index"],
+        limit=10000,
+    )
+    return {"ids": [r["id"] for r in rows], "documents": [r["text"] for r in rows], "metadatas": [{"source":r["source"],"chunk_index":r["chunk_index"]} for r in rows]}
+    
+    
+    
+    
+    
     """
     TODO:
 

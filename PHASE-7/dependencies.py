@@ -59,7 +59,8 @@ def get_vector_store() -> VectorStore:
     # to MilvusVectorStore() (once rag/vectorstore/milvus_store.py is done)
     # and nothing else in this file, or in pipeline.py, bm25_index.py, or
     # main.py, needs to change at all. That's the entire point of this phase.
-    return ChromaVectorStore()
+    # return ChromaVectorStore()
+    return MilvusVectorStore()
 @lru_cache
 def get_reranker() -> CrossEncoderReranker:
     return CrossEncoderReranker(RERANK_MODEL)
