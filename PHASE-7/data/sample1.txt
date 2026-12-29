@@ -1,0 +1,14 @@
+I added .vscode/settings.json. It pins the interpreter to .venv/bin/python (3.11.9) and turns on quick suggestions, auto-import completions and notebook suggestions.
+
+To finish the fix, do these in VS Code:
+
+Run Developer: Reload Window from the command palette (Cmd+Shift+P).
+In the notebook, click the kernel picker at the top right. Choose .venv (3.11.9), not the old "3.15.2" entry.
+Run a cell, for example import pandas as pd. Then type pd. and check whether suggestions appear.
+Fix or delete the unfinished with open() in cell 3.
+If suggestions still don't appear, check three things:
+
+Extensions: make sure the Python, Pylance and Jupyter extensions are installed and enabled.
+Output log: open the Output panel and select Python Language Server. Any errors there will show what's wrong.
+Manual trigger: press Ctrl+Space to force the suggestion popup. If it works then, the automatic trigger is what's off.
+Tell me what you see if it still fails.

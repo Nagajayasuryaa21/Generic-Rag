@@ -147,6 +147,26 @@ curl -X POST localhost:8000/query -H "Content-Type: application/json" \
      -d '{"question": "What is an escalation?", "mode": "hybrid", "rerank": true}'
 ```
 
+## Phase 7: Milvus — `PHASE-7/`
+
+`PHASE-6/` carried forward, plus `docker-compose.yml` (standalone Milvus: etcd +
+MinIO + the Milvus server itself) and `rag/vectorstore/milvus_store.py` — a new
+`MilvusVectorStore` implementing the exact same `VectorStore` interface as
+`ChromaVectorStore`. This is the payoff for Phase 2's interface design: once it's
+done, swapping `dependencies.py`'s `get_vector_store()` from `ChromaVectorStore()`
+to `MilvusVectorStore()` is the *only* other change needed anywhere in the app —
+`pipeline.py`, `bm25_index.py`, `main.py` stay untouched. Needs an explicit schema
+(Milvus is typed/columnar, not schemaless like Chroma's metadata dicts) and an
+index (HNSW, COSINE metric).
+
+```bash
+cd PHASE-7
+docker compose up -d        # starts Milvus; first run pulls ~1-2GB of images
+source ../.venv/bin/activate
+uvicorn main:app --reload
+docker compose down         # when done (add -v to also wipe stored data)
+```
+
 ## Roadmap
 
 1. **Core RAG loop** — `PHASE-1/`
@@ -155,6 +175,6 @@ curl -X POST localhost:8000/query -H "Content-Type: application/json" \
 4. **Chunking strategies** — `PHASE-4/`: recursive, semantic, compare against fixed-size
 5. **Hybrid search** — `PHASE-5/`: BM25 + vector, merged with Reciprocal Rank Fusion
 6. **Reranking** — `PHASE-6/`: local cross-encoder re-scores candidates before generation
-7. **Milvus** — swap ChromaDB for Milvus (matches production), same store interface
+7. **Milvus** — `PHASE-7/`: swap ChromaDB for Milvus (matches production), same store interface
 8. **Async ingestion** — Celery + Redis, task-based ingestion with status polling
 9. **Stretch** — Postgres metadata, chat history, retrieval eval harness
