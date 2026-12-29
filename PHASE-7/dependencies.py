@@ -39,19 +39,25 @@ from functools import lru_cache
 from fastapi import Depends
 from rag.embeddings.base import EmbeddingProvider
 from rag.embeddings.openai_provider import OpenAIEmbeddingProvider
+from rag.embeddings.local_provider import LocalEmbeddingProvider
 from rag.vectorstore.base import VectorStore
 from rag.vectorstore.chroma_store import ChromaVectorStore
 from rag.vectorstore.milvus_store import MilvusVectorStore
 from rag.pipeline import IngestionPipeline, RetrievalPipeline
 from rag.retrieval.bm25_index import BM25Index
 from rag.retrieval.reranker import CrossEncoderReranker
-from rag.config import RERANK_MODEL
+from rag.config import RERANK_MODEL, EMBEDDING_PROVIDER_TYPE, LOCAL_EMBEDDING_MODEL
 from sentence_transformers import CrossEncoder
 
 @lru_cache
 def get_embedding_provider() -> EmbeddingProvider:
+      # EMBEDDING_PROVIDER_TYPE comes from the EMBEDDING_PROVIDER_TYPE env var
+      # (rag/config.py) — "openai" (default) or "local". Deployment-wide, not
+      # per-request; see the comment in config.py for why.
+      if EMBEDDING_PROVIDER_TYPE == "local":
+          return LocalEmbeddingProvider(LOCAL_EMBEDDING_MODEL)
       return OpenAIEmbeddingProvider()
-  
+
 @lru_cache
 def get_vector_store() -> VectorStore:
     # --- Phase 7 ---

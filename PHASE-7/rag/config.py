@@ -16,6 +16,15 @@ OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
 EMBEDDING_MODEL = "text-embedding-3-small"
 CHAT_MODEL = "gpt-4o-mini"
 
+# "openai" (default) or "local" — lets ingestion/retrieval run fully offline
+# (no OpenAI dependency at all for embeddings) while e.g. account/network
+# access gets sorted out. Deployment-wide, not per-request: whatever embedded
+# your stored chunks has to match whatever embeds the query, or search
+# results are meaningless — a per-request override would risk silently
+# mixing incompatible vector spaces.
+EMBEDDING_PROVIDER_TYPE = os.getenv("EMBEDDING_PROVIDER_TYPE", "openai")
+LOCAL_EMBEDDING_MODEL = "all-MiniLM-L6-v2"
+
 CHUNK_SIZE = 800
 CHUNK_OVERLAP = 100
 TOP_K = 4
@@ -31,9 +40,11 @@ RERANK_POOL_MULTIPLIER = 3   # how many extra candidates to fetch before reranki
 
 MILVUS_HOST = "localhost"
 MILVUS_PORT = "19530"
-MILVUS_COLLECTION_NAME = "docs"
-EMBEDDING_DIM = 1536        # text-embedding-3-small's output size — must match
-                             # the FLOAT_VECTOR field's dim exactly, or inserts
-                             # will fail with a dimension-mismatch error
+# Collection name is derived from the active embedding provider on purpose:
+# OpenAI (1536-dim) and the local model (384-dim) produce incompatible vector
+# spaces, so switching providers automatically routes to a separate, correctly-
+# sized collection instead of risking a dimension mismatch against old data.
+MILVUS_COLLECTION_NAME = f"docs_{EMBEDDING_PROVIDER_TYPE}"
+EMBEDDING_DIM = 1536 if EMBEDDING_PROVIDER_TYPE == "openai" else 384
 MILVUS_INDEX_TYPE = "HNSW"
 MILVUS_METRIC_TYPE = "COSINE"

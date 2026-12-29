@@ -53,8 +53,15 @@ class ChromaVectorStore(VectorStore):
     
     def query(self, query_embedding: list[float], top_k: int) -> dict:
             """Return the top_k nearest neighbors for a single query embedding."""
-            
-            result = self.collection.query(query_embeddings=query_embedding,n_results=top_k)
+            # query_embedding is a single flat vector (per the VectorStore
+            # interface); Chroma's own API wants a LIST of query vectors, so
+            # wrap it here — this is the store's job, not the caller's. This
+            # used to be masked by pipeline.py passing an already-doubly-nested
+            # value, which happened to match Chroma's shape by coincidence but
+            # broke MilvusVectorStore (which correctly expects a flat vector
+            # and wraps it itself). Both are now fixed to agree on the same
+            # single-flat-vector contract.
+            result = self.collection.query(query_embeddings=[query_embedding], n_results=top_k)
             return result
     
     def count(self) -> int:

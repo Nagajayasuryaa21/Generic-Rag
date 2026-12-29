@@ -165,7 +165,7 @@ class RetrievalPipeline:
            kword = [a["id"] for a in lst]
            for i in range(len(lst)):
               _dict[lst[i]["id"]] = (lst[i]["text"],lst[i]["metadata"])
-           query_embeddings = self.embedding_provider.embed([question])
+           query_embeddings = self.embedding_provider.embed([question])[0]
            query_response = self.vector_store.query(query_embeddings, pool_size)
            query = query_response.get("ids",[[]])[0]
            
@@ -201,7 +201,7 @@ class RetrievalPipeline:
             }
         
            
-        query_embeddings = self.embedding_provider.embed([question])
+        query_embeddings = self.embedding_provider.embed([question])[0]
         query_response = self.vector_store.query(query_embeddings,top_k)
         llm_response = generate_answer(question=question,retrieved_chunks=query_response["documents"][0] or [])
         return {
