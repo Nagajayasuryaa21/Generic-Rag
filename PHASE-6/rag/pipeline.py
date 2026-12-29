@@ -157,17 +157,16 @@ class RetrievalPipeline:
            }
          
         elif mode == "hybrid":
-           # TODO (Phase 6): see the "rerank=True" section of this method's
-           # docstring above — pool size, candidates list, and
-           # self.reranker.rerank(...) all slot in around the logic below.
+           # fetch a bigger candidate pool when reranking, else keep the old top_k * 2
+           pool_size = top_k * RERANK_POOL_MULTIPLIER if rerank else top_k * 2
            _dict = {}
            #keyword search Result
-           lst = self.bm25_index.search(question, top_k * 2 )
+           lst = self.bm25_index.search(question, pool_size)
            kword = [a["id"] for a in lst]
            for i in range(len(lst)):
               _dict[lst[i]["id"]] = (lst[i]["text"],lst[i]["metadata"])
            query_embeddings = self.embedding_provider.embed([question])
-           query_response = self.vector_store.query(query_embeddings,top_k * 2)
+           query_response = self.vector_store.query(query_embeddings, pool_size)
            query = query_response.get("ids",[[]])[0]
            
            for i in range(len(query)):
@@ -179,14 +178,13 @@ class RetrievalPipeline:
            
            
            if rerank and self.reranker:
-              pool_size = top_k*RERANK_POOL_MULTIPLIER
               candidates = [{"id": chunk_id, "text": _dict[chunk_id][0],
                "metadata": _dict[chunk_id][1], "score": score} for chunk_id, score
                in rrf[:pool_size]]
               reranked = self.reranker.rerank(question, candidates, top_k)
               llm_response = generate_answer(question=question,retrieved_chunks=[r["text"] for r in reranked])
               return{
-                 "ids":[r["id"] for r in reranked ],
+                 "ids": [[r["id"] for r in reranked]],
                  "documents":[[r["text"] for r in reranked]],
                  "metadatas": [[r["metadata"] for r in reranked]],
                  "distances": [[r["score"] for r in reranked]],
@@ -195,7 +193,7 @@ class RetrievalPipeline:
            
            llm_response = generate_answer(question=question,retrieved_chunks=hybrid_response)
            return{
-              "ids":_dict.keys(),
+              "ids": [[item[0] for item in rrf[:top_k]]],
               "documents": [hybrid_response],
               "metadatas": [[_dict[item[0]][1] for item in rrf[:top_k]]],
               "distances": [[score for chunk_id, score in rrf[:top_k]]],
