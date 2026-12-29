@@ -49,3 +49,29 @@ class CrossEncoderReranker:
           arrived with is no longer the signal that determined this order,
           so returning it unchanged would be misleading.
     """
+    
+    def __init__(self, model_name: str):
+      self.model = CrossEncoder(model_name)
+    
+    def rerank(self, query: str, candidates: list[dict], top_k: int) -> list[dict]:
+      if not candidates:
+        return []
+      _lst = [(query,chunk["text"]) for chunk in candidates]
+      pair_scores = self.model.predict(_lst)
+      ranked = sorted(zip(candidates, pair_scores), key=lambda x: x[1], reverse=True)
+      response = []
+      for p in ranked:
+        cand = p[0]
+        score = p[1]
+        response.append({**cand, "score": float(score)})
+      return response[:top_k]
+      
+      
+        
+if __name__ == "__main__":
+    r = CrossEncoderReranker("cross-encoder/ms-marco-MiniLM-L-6-v2")
+    cands = [
+        {"id": "1", "text": "Bananas are yellow fruit.", "metadata": {}, "score": 9.0},
+        {"id": "2", "text": "To reset your password, click Forgot Password.", "metadata": {}, "score": 1.0},
+    ]
+    print(r.rerank("how do I reset my password", cands, 2))

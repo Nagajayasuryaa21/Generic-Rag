@@ -45,6 +45,7 @@ from rag.pipeline import IngestionPipeline, RetrievalPipeline
 from rag.retrieval.bm25_index import BM25Index
 from rag.retrieval.reranker import CrossEncoderReranker
 from rag.config import RERANK_MODEL
+from sentence_transformers import CrossEncoder
 
 @lru_cache
 def get_embedding_provider() -> EmbeddingProvider:
@@ -53,6 +54,9 @@ def get_embedding_provider() -> EmbeddingProvider:
 @lru_cache
 def get_vector_store() -> VectorStore:
     return ChromaVectorStore()
+@lru_cache
+def get_reranker() -> CrossEncoderReranker:
+    return CrossEncoderReranker(RERANK_MODEL)
 
 def get_ingestion_pipeline(
       embedding_provider: EmbeddingProvider = Depends(get_embedding_provider),
@@ -85,6 +89,7 @@ def get_retrieval_pipeline(
       embedding_provider: EmbeddingProvider = Depends(get_embedding_provider),
       vector_store: VectorStore = Depends(get_vector_store),
       bm25_index = Depends(get_bm25_index),
+      reranker = Depends(get_reranker)
   ) -> RetrievalPipeline:
-    return RetrievalPipeline(embedding_provider=embedding_provider,vector_store=vector_store, bm25_index=bm25_index)
+    return RetrievalPipeline(embedding_provider=embedding_provider,vector_store=vector_store, bm25_index=bm25_index, reranker=reranker)
 

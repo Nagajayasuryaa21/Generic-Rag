@@ -16,7 +16,7 @@ from rag.embeddings.base import EmbeddingProvider
 from rag.vectorstore.base import VectorStore
 from rag.ingestion.loader import load_documents
 from rag.ingestion.chunking import chunk_text
-from rag.config import CHUNK_SIZE, CHUNK_OVERLAP
+from rag.config import CHUNK_SIZE, CHUNK_OVERLAP, RERANK_POOL_MULTIPLIER
 from rag.generation.llm import generate_answer
 from rag.retrieval.fusion import reciprocal_rank_fusion
 class IngestionPipeline:
@@ -176,9 +176,24 @@ class RetrievalPipeline:
            rrf = reciprocal_rank_fusion([kword,query])
            
            hybrid_response = [_dict[item[0]][0] for item in rrf[:top_k]]
-           llm_response = generate_answer(question=question,retrieved_chunks=hybrid_response)
            
-         
+           
+           if rerank and self.reranker:
+              pool_size = top_k*RERANK_POOL_MULTIPLIER
+              candidates = [{"id": chunk_id, "text": _dict[chunk_id][0],
+               "metadata": _dict[chunk_id][1], "score": score} for chunk_id, score
+               in rrf[:pool_size]]
+              reranked = self.reranker.rerank(question, candidates, top_k)
+              llm_response = generate_answer(question=question,retrieved_chunks=[r["text"] for r in reranked])
+              return{
+                 "ids":[r["id"] for r in reranked ],
+                 "documents":[[r["text"] for r in reranked]],
+                 "metadatas": [[r["metadata"] for r in reranked]],
+                 "distances": [[r["score"] for r in reranked]],
+                 "llm_response":llm_response 
+              }
+           
+           llm_response = generate_answer(question=question,retrieved_chunks=hybrid_response)
            return{
               "ids":_dict.keys(),
               "documents": [hybrid_response],
