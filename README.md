@@ -149,22 +149,54 @@ curl -X POST localhost:8000/query -H "Content-Type: application/json" \
 
 ## Phase 7: Milvus — `PHASE-7/`
 
-`PHASE-6/` carried forward, plus `docker-compose.yml` (standalone Milvus: etcd +
-MinIO + the Milvus server itself) and `rag/vectorstore/milvus_store.py` — a new
-`MilvusVectorStore` implementing the exact same `VectorStore` interface as
-`ChromaVectorStore`. This is the payoff for Phase 2's interface design: once it's
-done, swapping `dependencies.py`'s `get_vector_store()` from `ChromaVectorStore()`
-to `MilvusVectorStore()` is the *only* other change needed anywhere in the app —
-`pipeline.py`, `bm25_index.py`, `main.py` stay untouched. Needs an explicit schema
-(Milvus is typed/columnar, not schemaless like Chroma's metadata dicts) and an
-index (HNSW, COSINE metric).
+`PHASE-6/` carried forward, plus `docker-compose.yml` (standalone Milvus, single
+container with embedded etcd + local disk storage — not the classic etcd+MinIO
+template, since MinIO's Docker image is now gated behind a login wall) and
+`rag/vectorstore/milvus_store.py` — a new `MilvusVectorStore` implementing the
+exact same `VectorStore` interface as `ChromaVectorStore`. This is the payoff for
+Phase 2's interface design: once it's done, swapping `dependencies.py`'s
+`get_vector_store()` from `ChromaVectorStore()` to `MilvusVectorStore()` is the
+*only* other change needed anywhere in the app — `pipeline.py`, `bm25_index.py`,
+`main.py` stay untouched. Needs an explicit schema (Milvus is typed/columnar, not
+schemaless like Chroma's metadata dicts) and an index (HNSW, COSINE metric).
+
+Also added `rag/embeddings/local_provider.py` (`LocalEmbeddingProvider`, a fully
+offline `sentence-transformers` bi-encoder) for whenever OpenAI account/billing
+access is unavailable — toggled via the `EMBEDDING_PROVIDER_TYPE` env var
+(`openai` default | `local`), deployment-wide rather than per-request since
+switching embedding models means an incompatible vector space. The Milvus
+collection name is derived from it (`docs_openai` / `docs_local`) so switching
+never risks a dimension mismatch against old data.
 
 ```bash
 cd PHASE-7
 docker compose up -d        # starts Milvus; first run pulls ~1-2GB of images
 source ../.venv/bin/activate
-uvicorn main:app --reload
+EMBEDDING_PROVIDER_TYPE=local uvicorn main:app --reload   # or omit for OpenAI
 docker compose down         # when done (add -v to also wipe stored data)
+```
+
+## Phase 8: Async ingestion — `PHASE-8/`
+
+`PHASE-7/` carried forward, plus `docker-compose.yml` (a single Redis container —
+Celery's broker and result backend) and a new `rag/tasks/` subpackage:
+`celery_app.py` (the Celery application, broker=Redis DB#0, backend=Redis DB#1)
+and `ingestion_task.py` (`ingest_task`, a `@celery_app.task` wrapping
+`IngestionPipeline.ingest()`, running in a completely separate worker process —
+started via `taskrun.sh`, not inside the FastAPI server at all). `POST /ingest`
+now enqueues this task and returns a `task_id` almost instantly instead of
+blocking on the full ingestion; a new `GET /ingest-status/{task_id}` polls
+Celery's own state (`PENDING`/`STARTED`/`SUCCESS`/`FAILURE`) and the result once
+it's done.
+
+```bash
+cd PHASE-8
+docker compose up -d                                    # starts Redis
+source ../.venv/bin/activate
+./taskrun.sh                                             # in one terminal: the worker
+uvicorn main:app --reload                                # in another: the API
+curl -X POST localhost:8000/ingest -H "Content-Type: application/json" -d '{"data_dir": "./data"}'
+curl localhost:8000/ingest-status/<task_id from above>
 ```
 
 ## Roadmap
@@ -176,5 +208,5 @@ docker compose down         # when done (add -v to also wipe stored data)
 5. **Hybrid search** — `PHASE-5/`: BM25 + vector, merged with Reciprocal Rank Fusion
 6. **Reranking** — `PHASE-6/`: local cross-encoder re-scores candidates before generation
 7. **Milvus** — `PHASE-7/`: swap ChromaDB for Milvus (matches production), same store interface
-8. **Async ingestion** — Celery + Redis, task-based ingestion with status polling
+8. **Async ingestion** — `PHASE-8/`: Celery + Redis, task-based ingestion with status polling
 9. **Stretch** — Postgres metadata, chat history, retrieval eval harness

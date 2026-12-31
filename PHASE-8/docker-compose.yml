@@ -1,0 +1,19 @@
+# Redis: Celery's broker (where queued tasks wait) and result backend (where
+# finished tasks' results get stored for /ingest-status to read back). Far
+# simpler than Milvus's setup — one plain container, no schema, no config
+# files to generate.
+#
+# Run with: docker compose up -d
+# Stop with: docker compose down (add -v to also wipe queued/stored task data)
+
+services:
+  redis:
+    container_name: rag-phase8-redis
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
