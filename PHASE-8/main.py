@@ -35,10 +35,15 @@ response model. All the actual RAG logic still lives in rag/pipeline.py.
 """
 
 from fastapi import FastAPI, Depends
+from httpx import request
 from schemas import IngestRequest, QueryRequest, QueryResponse, SourceChunk
 from rag.pipeline import RetrievalPipeline
 from dependencies import get_retrieval_pipeline
 
+from celery.result import AsyncResult
+from rag.tasks.celery_app import celery_app
+from rag.tasks.ingestion_task import ingest_task
+from schemas import IngestTaskResponse, IngestStatusResponse
 
 app = FastAPI()
 
@@ -89,3 +94,17 @@ def query(request: QueryRequest, pipeline: RetrievalPipeline = Depends(get_retri
         )
     ]
     return QueryResponse(answer=result["llm_response"], sources=sources)
+
+@app.post("/ingest", response_model=IngestTaskResponse)
+def ingest(request: IngestRequest):
+    task = ingest_task.delay(request.data_dir)
+    return IngestTaskResponse(task_id=task.id, status="queued")
+
+@app.get("/ingest-status/{task_id}", response_model=IngestStatusResponse)
+def ingest_status(task_id: str):
+    result = AsyncResult(task_id, app=celery_app)
+    return IngestStatusResponse(
+        task_id=task_id,
+        status=result.status,
+        result=result.result if result.successful() else None,
+    )

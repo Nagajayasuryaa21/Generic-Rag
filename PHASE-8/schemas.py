@@ -70,6 +70,15 @@ class IngestResponse(BaseModel):
 #                                  # e.g. {"chunks_ingested": 7} — whatever
 #                                  # ingest_task() returned
 
+class IngestTaskResponse(BaseModel):
+    task_id: str
+    status: str
+
+class IngestStatusResponse(BaseModel):
+    task_id: str
+    status: str
+    result: dict | None = None
+    
 class QueryRequest(BaseModel):
     question: str
     top_k: int = TOP_K

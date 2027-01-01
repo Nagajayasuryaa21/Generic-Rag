@@ -16,3 +16,22 @@ TODO:
   "PENDING" rather than "STARTED" — not wrong, just less useful for
   /ingest-status to show)
 """
+
+
+
+
+from celery import Celery
+from rag.config import CELERY_BROKER_URL, CELERY_BACKEND_URL
+
+celery_app = Celery(
+    "rag_tasks",
+    broker=CELERY_BROKER_URL,
+    backend=CELERY_BACKEND_URL,
+    # Tasks register themselves via @celery_app.task(...) when their module
+    # gets imported — but `celery -A rag.tasks.celery_app worker` only ever
+    # imports THIS file, never rag/tasks/ingestion_task.py on its own. Without
+    # `include` here, ingest_task would silently never show up in the
+    # worker's task list, and .delay() on it would fail at runtime.
+    include=["rag.tasks.ingestion_task"],
+)
+celery_app.conf.update(task_track_started=True)

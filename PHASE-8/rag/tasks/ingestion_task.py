@@ -40,3 +40,24 @@ Run the worker that actually executes this from PHASE-8/ (so `rag`/
 `dependencies` resolve the same way they do for uvicorn):
     celery -A rag.tasks.celery_app worker --loglevel=info
 """
+
+
+
+
+
+
+from rag.tasks.celery_app import celery_app
+from dependencies import get_embedding_provider, get_vector_store
+from rag.pipeline import IngestionPipeline
+
+
+
+@celery_app.task(bind=True)
+def ingest_task(self, data_dir: str) -> dict:
+    embedding_provider = get_embedding_provider()
+    vector_store = get_vector_store()
+    
+    pipeline = IngestionPipeline(embedding_provider=embedding_provider, vector_store=vector_store)
+    pipeline.ingest(data_dir=data_dir)
+    
+    return {"chunk_ingested":vector_store.count()}
